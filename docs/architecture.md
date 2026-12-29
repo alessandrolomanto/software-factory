@@ -343,6 +343,21 @@ Unsafe checkouts are left untouched. Once per distinct reason the worker logs `n
 
 `factory stop worker` sends SIGTERM (then SIGKILL after `--wait`, if necessary). On SIGTERM the worker terminates its task children, waits for them, exits 1 and removes `worker.json`. Ctrl-C is deliberately different: the worker exits 0 and leaves task runs alive so they can still finish and open their PRs. A crash can leave a stale file, but the next worker or stop command reclaims it.
 
+### Tasks as Kubernetes Jobs
+
+`factory start --kubernetes TEMPLATE` creates one Kubernetes Job per task instead of one child process (`factory/kube.py`). The worker still does all the scheduling, and its board is still the only one people read. Everything else about the worker is unchanged.
+
+- **The template** is a Job manifest with a name and at least one container. For each task the worker names the Job after it, adds the labels `factory.dev/board` and `factory.dev/task`, and sets the first container's arguments to the task id and its `factory run` flags. It also sets the `FACTORY_SEED` variable. Image, resources, isolation and secrets come from the template. Without a value in the template, `backoffLimit` is 0 and `restartPolicy` is `Never`.
+- **The container** needs a full clone of the repository as its working directory, the provider key and a GitHub token, and passes its arguments to `factory pod`. It must exit with that command's exit code.
+- **In:** the seed holds the board's rows for the task and its dependencies, so a pod can stack, resolve conflicts and rework as a local child does. The pod uses a board of its own.
+- **Out:** the pod's termination message holds the task's row and its runs with their tokens and cost, but not their reports, which stay in the pod's log. The worker writes them to its board, so `--budget` counts what pods spent once they end.
+- **A Job without a result**, for example one that was deleted or ran out of memory, fails its task with the reason Kubernetes gives. The usual rule of one automatic retry per UTC day applies.
+- **Stopping the worker leaves its Jobs running.** The next worker on the same board finds them and collects their results. `factory stop TASK` can't reach a pod: delete its Job instead.
+- **An outage** of the Kubernetes API ends no task. The worker keeps waiting and tries again.
+- **The checkout** can update while Jobs run, because each has its own clone.
+
+`factory run PLAN` always uses local processes.
+
 ### Claims
 
 - **Which runs claim.** Before any agent runs, every fresh build claims its task, and every resolve, conflict, CI or review rework and `--force` rebuild claims its existing PR. `--no-pr` runs and bench runs never claim. A worker child follows these same rules.
