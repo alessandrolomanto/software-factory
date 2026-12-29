@@ -214,8 +214,11 @@ class Launcher:
         pods = json.loads(self._kubectl("get", "pods", "-l", f"batch.kubernetes.io/controller-uid={uid}",
                                         "-o", "json"))["items"]
         pod = max(pods, key=lambda p: p["metadata"]["creationTimestamp"], default={})
-        ended = next((c["state"]["terminated"] for c in pod.get("status", {}).get("containerStatuses") or []
-                      if "terminated" in c.get("state", {})), {})
+        # The task's container, unless an init container (a failed clone, say) kept it from starting.
+        containers = [c for kind in ("initContainerStatuses", "containerStatuses")
+                      for c in pod.get("status", {}).get(kind) or []]
+        states = [c["state"]["terminated"] for c in containers if "terminated" in c.get("state", {})]
+        ended = next((t for t in states if t["exitCode"]), states[-1] if states else {})
         message = ended.get("message") or ""
         try:
             data = _unpack(message)

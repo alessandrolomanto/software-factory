@@ -177,18 +177,23 @@ def test_a_failed_task_keeps_its_reason_and_is_not_restarted_today(repo, board, 
 
 
 @pytest.mark.parametrize("ending, reason", [
-    ({"exitCode": 137, "reason": "OOMKilled"}, "OOMKilled; exit code 137"),
-    ({"exitCode": 1, "message": "fatal: could not clone"}, "exit code 1; fatal: could not clone"),
+    ({"containerStatuses": [{"state": {"terminated": {"exitCode": 137, "reason": "OOMKilled"}}}]},
+     "OOMKilled; exit code 137"),
+    ({"initContainerStatuses": [{"state": {"terminated": {"exitCode": 0}}},
+                                {"state": {"terminated": {"exitCode": 128, "message": "fatal: could not clone"}}}],
+      "containerStatuses": [{"state": {"waiting": {"reason": "PodInitializing"}}}]},
+     "exit code 128; fatal: could not clone"),
+    ({"reason": "Evicted"}, "Evicted"),
 ])
 def test_a_pod_that_ends_without_a_result_fails_its_task_once(repo, board, start, monkeypatch, ending, reason):  # noqa: F811
     _plans(repo, alpha=_task("a-t01"))
-    monkeypatch.setattr(Cluster, "_pod", lambda *a: (ending["exitCode"], ""))
+    monkeypatch.setattr(Cluster, "_pod", lambda *a: (1, ""))
     real = Cluster._advance
 
     def advance(self, job):
         real(self, job)
         for pod in self.pods.get(job["metadata"]["uid"], []):
-            pod["status"]["containerStatuses"][0]["state"]["terminated"] = ending
+            pod["status"] = ending
     monkeypatch.setattr(Cluster, "_advance", advance)
     cluster = start()
     assert len(cluster.created) == 1
