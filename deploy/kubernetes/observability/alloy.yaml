@@ -1,0 +1,70 @@
+# On every node: sends the factory pods' logs to Loki, labelled with their task.
+rbac: {namespaces: [factory], rules: [{apiGroups: [""], resources: [pods], verbs: [get, list, watch]}], clusterRules: []}
+crds: {create: false}
+controller: {type: daemonset, tolerations: [{operator: Exists}]}
+alloy:
+  enableReporting: false
+  mounts: {varlog: true}
+  resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+  configMap:
+    content: |
+      discovery.kubernetes "pods" {
+        role = "pod"
+        namespaces { names = ["factory"] }
+        selectors {
+          role  = "pod"
+          field = "spec.nodeName=" + sys.env("HOSTNAME")
+        }
+      }
+
+      discovery.relabel "pods" {
+        targets = discovery.kubernetes.pods.targets
+        rule {
+          source_labels = ["__meta_kubernetes_pod_uid", "__meta_kubernetes_pod_container_name"]
+          separator     = "/"
+          replacement   = "/var/log/pods/*$1/*.log"
+          target_label  = "__path__"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_namespace"]
+          target_label  = "namespace"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_app_kubernetes_io_component"]
+          target_label  = "component"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_label_factory_dev_task"]
+          target_label  = "task"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_container_name"]
+          target_label  = "container"
+        }
+        rule {
+          source_labels = ["__meta_kubernetes_pod_name"]
+          target_label  = "pod"
+        }
+      }
+
+      local.file_match "pods" {
+        path_targets = discovery.relabel.pods.output
+        sync_period  = "5s"
+      }
+
+      loki.source.file "pods" {
+        targets    = local.file_match.pods.targets
+        forward_to = [loki.process.pods.receiver]
+      }
+
+      loki.process "pods" {
+        forward_to = [loki.write.loki.receiver]
+        stage.cri { }
+        // Every run has a new pod name: too many values for a label.
+        stage.structured_metadata { values = {pod = ""} }
+        stage.label_drop { values = ["pod", "filename"] }
+      }
+
+      loki.write "loki" {
+        endpoint { url = "http://loki:3100/loki/api/v1/push" }
+      }

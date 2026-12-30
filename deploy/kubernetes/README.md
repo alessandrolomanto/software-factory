@@ -7,6 +7,7 @@ explains how a task gets its state and returns its result.
 |---|---|
 | `Dockerfile`, `entrypoint.sh` | The one image all pods use |
 | `base/` | Worker, web page, access rights, network policy, quota, and `job.yaml`, the template of every task's Job |
+| `observability/` | Optional: a Grafana dashboard for all task pods |
 | `overlays/kind/` | A local cluster with gVisor, and the settings to copy for your own overlay |
 
 ## Try it on kind
@@ -56,6 +57,8 @@ kubectl -n factory logs -f job/factory-TASK                        # one task, l
 ```
 
 Lines that start with `[thoughts]` are the agents' reasoning. Some models don't share any.
+
+For all tasks on one page, with their logs, CPU and memory, install the [Grafana dashboard](observability/README.md).
 
 ## Settings
 
