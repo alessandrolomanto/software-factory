@@ -1,0 +1,14 @@
+# A local cluster whose nodes can run gVisor pods. README.md downloads gVisor to /tmp/factory-gvisor first.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: factory
+containerdConfigPatches:
+  - |-
+    [plugins."io.containerd.cri.v1.runtime".containerd.runtimes.runsc]
+      runtime_type = "io.containerd.runsc.v1"
+nodes:
+  - role: control-plane
+    extraMounts:
+      - {hostPath: /tmp/factory-gvisor/runsc, containerPath: /usr/local/bin/runsc, readOnly: true}
+      - {hostPath: /tmp/factory-gvisor/containerd-shim-runsc-v1, containerPath: /usr/local/bin/containerd-shim-runsc-v1, readOnly: true}
+      - {hostPath: /tmp/factory-gvisor/gvisor-bin, containerPath: /usr/local/bin/gvisor-bin, readOnly: true}

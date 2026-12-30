@@ -1,0 +1,59 @@
+# The template of every task's Job. The worker names it, labels it, and sets the first container's arguments and
+# FACTORY_SEED; its entrypoint replaces RUNNER_IMAGE. See docs/architecture.md, "Tasks as Kubernetes Jobs".
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: factory
+  labels: {app.kubernetes.io/name: factory, app.kubernetes.io/component: task}
+spec:
+  backoffLimit: 0                            # the worker decides about retries
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels: {app.kubernetes.io/name: factory, app.kubernetes.io/component: task}
+    spec:
+      runtimeClassName: gvisor
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      activeDeadlineSeconds: 14400
+      terminationGracePeriodSeconds: 120     # a stopped run gives its claim back on GitHub
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        # The factory's own sandbox (bubblewrap) creates namespaces, which the default profile blocks. gVisor
+        # still stands between the pod and the node's kernel, and filters its own system calls to it.
+        # Don't use Unconfined with another runtime.
+        seccompProfile: {type: Unconfined}
+      initContainers:
+        - name: clone
+          image: RUNNER_IMAGE
+          args: [clone]
+          envFrom: [{configMapRef: {name: factory-settings}}]
+          env: [{name: GH_TOKEN, valueFrom: {secretKeyRef: {name: factory-keys, key: GH_TOKEN}}}]
+          terminationMessagePolicy: FallbackToLogsOnError
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: work, mountPath: /home/factory/work}, {name: tmp, mountPath: /tmp}]
+        - name: prepare                      # runs the project's code, so it gets no secrets
+          image: RUNNER_IMAGE
+          args: [prepare]
+          envFrom: [{configMapRef: {name: factory-settings}}]
+          terminationMessagePolicy: FallbackToLogsOnError
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          volumeMounts: [{name: work, mountPath: /home/factory/work}, {name: tmp, mountPath: /tmp}]
+      containers:
+        - name: task
+          image: RUNNER_IMAGE
+          command: [factory-entrypoint, pod]
+          envFrom: [{configMapRef: {name: factory-settings}}, {secretRef: {name: factory-keys}}]
+          terminationMessagePolicy: FallbackToLogsOnError
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources:
+            requests: {cpu: 500m, memory: 1Gi, ephemeral-storage: 2Gi}
+            limits: {memory: 4Gi, ephemeral-storage: 10Gi}
+          volumeMounts: [{name: work, mountPath: /home/factory/work}, {name: tmp, mountPath: /tmp}]
+      volumes:
+        - {name: work, emptyDir: {sizeLimit: 8Gi}}
+        - {name: tmp, emptyDir: {sizeLimit: 2Gi}}

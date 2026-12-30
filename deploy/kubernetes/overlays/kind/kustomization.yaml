@@ -1,0 +1,10 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: factory
+resources: [../../base, runtimeclass.yaml]
+configMapGenerator:
+  - name: factory-settings
+    envs: [settings.env]
+    options: {disableNameSuffixHash: true}              # the Job template names it, and Kustomize can't see in there
+images:
+  - {name: factory, newName: factory, newTag: dev}      # the same image as RUNNER_IMAGE in settings.env

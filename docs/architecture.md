@@ -358,6 +358,8 @@ Unsafe checkouts are left untouched. Once per distinct reason the worker logs `n
 
 `factory run PLAN` always uses local processes.
 
+An image and manifests to start from are in [deploy/kubernetes](../deploy/kubernetes/README.md).
+
 ### Claims
 
 - **Which runs claim.** Before any agent runs, every fresh build claims its task, and every resolve, conflict, CI or review rework and `--force` rebuild claims its existing PR. `--no-pr` runs and bench runs never claim. A worker child follows these same rules.
