@@ -1,0 +1,16 @@
+name: kubernetes-demo
+plans: ["docs/plans/kubernetes-demo.md"]
+trunk: demo/kubernetes                  # every pull request targets this branch, never dev
+unit_tests: ["python3 -m unittest -q"]
+flow: lean
+flows:
+  lean: [build, gates, review]
+models:
+  plan: "ollama:deepseek-v4.1-flash:1214"
+  test: "ollama:deepseek-v4.1-flash:1214"
+  build: "ollama:deepseek-v4.1-flash:1214"
+  review: "ollama:deepseek-v4.1-flash:1214"
+  verify: "ollama:deepseek-v4.1-flash:1214"
+  select: "ollama:deepseek-v4.1-flash:1214"
+sandbox: {ro_binds: ["~/.local/bin"], rw_binds: [], hide: [], path: ["~/.local/bin"], env: {}, offline_env: {}, cache_dirs: []}
+dependency_sources: []
