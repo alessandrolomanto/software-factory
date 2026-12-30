@@ -1,0 +1,8 @@
+# Only what the image needs, so no local file (a .env, say) can reach it.
+*
+!factory
+!pyproject.toml
+!uv.lock
+!README.md
+!deploy/kubernetes/entrypoint.sh
+**/__pycache__

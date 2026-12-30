@@ -1,0 +1,5 @@
+# GKE Sandbox brings this RuntimeClass itself; leave it out there.
+apiVersion: node.k8s.io/v1
+kind: RuntimeClass
+metadata: {name: gvisor}
+handler: runsc

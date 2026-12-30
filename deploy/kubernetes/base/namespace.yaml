@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: factory
+  labels:
+    # The task pods set seccomp to Unconfined, which the baseline level forbids; job.yaml says why.
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: privileged
+---
+# A stop for a runaway worker. --parallel is the real setting; keep this a little above it.
+apiVersion: v1
+kind: ResourceQuota
+metadata: {name: factory}
+spec:
+  hard: {pods: "60"}

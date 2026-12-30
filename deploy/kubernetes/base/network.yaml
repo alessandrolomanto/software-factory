@@ -1,0 +1,26 @@
+# Nothing may connect to the factory's pods. They reach DNS and public HTTPS, not the cluster's or the cloud's
+# private addresses. Agent commands have no network at all: the sandbox inside the pod sees to that.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: factory}
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+  egress:
+    - ports: [{port: 53, protocol: UDP}, {port: 53, protocol: TCP}]
+      to: [{namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}}]
+    - ports: [{port: 443, protocol: TCP}]
+      to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except: [10.0.0.0/8, 100.64.0.0/10, 169.254.0.0/16, 172.16.0.0/12, 192.168.0.0/16]
+---
+# The worker also talks to the Kubernetes API, whose address differs between clusters.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata: {name: factory-worker}
+spec:
+  podSelector: {matchLabels: {app.kubernetes.io/component: worker}}
+  policyTypes: [Egress]
+  egress:
+    - ports: [{port: 443, protocol: TCP}, {port: 6443, protocol: TCP}]
