@@ -14,6 +14,10 @@ clone() {                  # needs REPO_URL, and GH_TOKEN for a private reposito
     mv "$repo.partial" "$repo"
 }
 
+board() {                  # create or upgrade the board before anything shares it: two processes doing so at once collide
+    factory thoughts none > /dev/null 2>&1 || true
+}
+
 prepare() {                # fetch dependencies for the offline sandbox. It runs the project's code: give it no secrets
     [ -n "${PREPARE:-}" ] || { echo "PREPARE is not set: nothing to fetch"; return; }
     cd "$repo"
@@ -41,7 +45,8 @@ pod() {                    # pod TASK [FLAGS]: the launcher sets the arguments
 
 mode="${1:?usage: factory-entrypoint clone|prepare|worker|web|pod}"; shift
 case "$mode" in
-    clone|prepare|worker|pod) "$mode" "$@" ;;
+    clone) clone; board ;;
+    prepare|worker|pod) "$mode" "$@" ;;
     web) cd "$repo"; exec factory web --no-open --port 8765 ;;
     *) echo "unknown mode $mode" >&2; exit 2 ;;
 esac
