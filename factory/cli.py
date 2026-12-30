@@ -1575,7 +1575,32 @@ def cmd_start(a) -> int:
     except (C.ConfigError, contracts.ContractError) as e:
         print(e, file=sys.stderr)
         return 1
-    return worker.run(root, factory_home(), a)
+    if a.kubernetes is None:
+        return worker.run(root, factory_home(), a)
+    from . import kube
+    home = factory_home()
+    try:
+        return worker.run(root, home, a, launch=kube.Launcher(Path(a.kubernetes), _db(), home))
+    except kube.KubeError as e:
+        print(e, file=sys.stderr)
+        return 1
+
+
+def cmd_pod(a) -> int:
+    """One task inside its pod: load the worker's rows, run the task, leave the result for the worker."""
+    import os
+
+    from . import kube
+    text = os.environ.pop(kube.SEED_VAR, None)
+    if text is None:
+        print(f"${kube.SEED_VAR} is not set: `factory start --kubernetes` starts this command", file=sys.stderr)
+        return 2
+    db = _db()
+    after = kube.plant(db, text)
+    try:
+        return main(["run", a.task_id, *a.args])
+    finally:
+        kube.MESSAGE.write_text(kube.result(db, a.task_id, after))
 
 
 def cmd_sync(a) -> int:
@@ -2326,7 +2351,14 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--network-for", help="comma list of task ids that get --network")
     s.add_argument("--skip-gates", default="", help="comma list, e.g. e2e_tests (recorded in the PR body)")
     s.add_argument("--no-sandbox", action="store_true", help="run commands without bubblewrap (unsafe)")
+    s.add_argument("--kubernetes", metavar="TEMPLATE",
+                   help="run each task as a Kubernetes Job made from this Job manifest, with kubectl")
     s.set_defaults(fn=cmd_start, no_pr=False, full_e2e=False, notify=False)
+
+    s = sub.add_parser("pod", help="run one task inside a pod started by `factory start --kubernetes`")
+    s.add_argument("task_id")
+    s.add_argument("args", nargs=argparse.REMAINDER, help="flags for `factory run`")
+    s.set_defaults(fn=cmd_pod)
 
     s = sub.add_parser("bench", help="evaluate agent flows and models on fixture cases")
     bench_sub = s.add_subparsers(dest="bench_cmd", required=True)

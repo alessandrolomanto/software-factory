@@ -199,8 +199,9 @@ class _CheckoutUpdate:
 
 
 def _live_task_runs(db: DB, running: dict) -> set[str]:
-    """Every task with a live child here or elsewhere, across the whole board."""
-    live = {task_id for task_id, proc in running.items() if proc.poll() is None}
+    """Every task with a live child process here or elsewhere, across the whole board."""
+    live = {task_id for task_id, proc in running.items()
+            if proc.poll() is None and not getattr(proc, "remote", False)}     # a Job has its own clone
     live.update(row["id"] for row in db.tasks() if row["status"] in ACTIVE and pid_alive(row["pid"]))
     return live
 
@@ -407,6 +408,8 @@ def run(root: Path, home: Path, a: argparse.Namespace, launch=None, clock=time.m
 
     signal.signal(signal.SIGTERM, _stopped)
     try:
+        if hasattr(launch, "running"):
+            running.update(launch.running())       # Jobs outlive the worker that started them
         checkout.poll()
         if not _finish_update():
             _load_board()
