@@ -64,7 +64,8 @@ For all tasks on one page, with their logs, CPU and memory, install the [Grafana
 
 - **Start flags, repository, image:** `settings.env`. After a change, apply again and run
   `kubectl -n factory rollout restart deploy/factory-worker`. Running tasks carry on.
-- **More tasks at once:** raise `--parallel` in `START_ARGS`, and the pod quota in `base/namespace.yaml` above it. Your model
+- **More tasks at once:** raise `--parallel` in `START_ARGS`, and the pod quota in `base/namespace.yaml` above it.
+  Each task reserves half a CPU, 1 GiB of memory and 2 GiB of disk (`job.yaml`), so 50 at once need 25 CPUs and 50 GiB. Your model
   plan's concurrent requests and GitHub's 5,000 requests an hour are usually reached before the cluster is full.
 - **Your project's tools:** the image has Python and uv. Add the rest in a layer, and use it for `RUNNER_IMAGE` and `images:`:
 
