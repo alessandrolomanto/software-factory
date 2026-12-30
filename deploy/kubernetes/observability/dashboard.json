@@ -1,0 +1,959 @@
+{
+ "uid": "factory",
+ "title": "Software factory",
+ "schemaVersion": 41,
+ "editable": true,
+ "refresh": "10s",
+ "time": {
+  "from": "now-1h",
+  "to": "now"
+ },
+ "timezone": "browser",
+ "templating": {
+  "list": [
+   {
+    "name": "task",
+    "label": "Task",
+    "type": "query",
+    "datasource": {
+     "type": "prometheus",
+     "uid": "prometheus"
+    },
+    "query": {
+     "query": "label_values(kube_pod_labels{namespace=\"factory\",task!=\"\"}, task)",
+     "refId": "V"
+    },
+    "refresh": 2,
+    "includeAll": true,
+    "allValue": ".+",
+    "multi": true,
+    "sort": 1,
+    "current": {
+     "text": "All",
+     "value": "$__all"
+    }
+   },
+   {
+    "name": "show",
+    "label": "Show",
+    "type": "custom",
+    "query": "Everything : ^,Stages : [[]stage[]],Thoughts : ^[[]thoughts[]]",
+    "current": {
+     "text": "Everything",
+     "value": "^"
+    },
+    "options": [
+     {
+      "text": "Everything",
+      "value": "^",
+      "selected": true
+     },
+     {
+      "text": "Stages",
+      "value": "[[]stage[]]"
+     },
+     {
+      "text": "Thoughts",
+      "value": "^[[]thoughts[]]"
+     }
+    ]
+   },
+   {
+    "name": "search",
+    "label": "Search logs",
+    "type": "textbox",
+    "query": "",
+    "current": {
+     "text": "",
+     "value": ""
+    }
+   }
+  ]
+ },
+ "panels": [
+  {
+   "id": 2,
+   "type": "stat",
+   "title": "Running",
+   "gridPos": {
+    "x": 0,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(kube_pod_status_phase{namespace=\"factory\",phase=\"Running\"} * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"}) or vector(0)",
+     "refId": "A",
+     "instant": true
+    }
+   ],
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#338ced",
+        "value": 1
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "description": "Task pods that are running now.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   }
+  },
+  {
+   "id": 3,
+   "type": "stat",
+   "title": "Waiting to start",
+   "gridPos": {
+    "x": 4,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(kube_pod_status_phase{namespace=\"factory\",phase=\"Pending\"} * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"}) or vector(0)",
+     "refId": "A",
+     "instant": true
+    }
+   ],
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#e76624",
+        "value": 1
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "description": "Task pods waiting for a node, an image, or their repository.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   }
+  },
+  {
+   "id": 4,
+   "type": "stat",
+   "title": "Failed",
+   "gridPos": {
+    "x": 8,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(kube_pod_status_phase{namespace=\"factory\",phase=\"Failed\"} * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"}) or vector(0)",
+     "refId": "A",
+     "instant": true
+    }
+   ],
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#dc3c3d",
+        "value": 1
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "description": "Pods that failed and are still kept. A pod also ends this way when another board had claimed its task.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   }
+  },
+  {
+   "id": 5,
+   "type": "stat",
+   "title": "Finished",
+   "gridPos": {
+    "x": 12,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(kube_pod_status_phase{namespace=\"factory\",phase=\"Succeeded\"} * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"}) or vector(0)",
+     "refId": "A",
+     "instant": true
+    }
+   ],
+   "options": {
+    "colorMode": "value",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       },
+       {
+        "color": "#0aac23",
+        "value": 1
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "description": "Pods that ended well and are still kept.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   }
+  },
+  {
+   "id": 6,
+   "type": "stat",
+   "title": "Tokens in",
+   "gridPos": {
+    "x": 16,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum (sum_over_time({namespace=\"factory\",component=\"task\",container=\"task\",task=~\"$task\"} |= `tokens in /` | regexp `done: \\d+ steps, (?P<tin>\\d+) tokens in / (?P<tout>\\d+) out` | __error__=\"\" | unwrap tin [$__range]))",
+     "refId": "A",
+     "queryType": "instant"
+    }
+   ],
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "description": "Read from the runs' logs, for the selected time range.",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   }
+  },
+  {
+   "id": 7,
+   "type": "stat",
+   "title": "Tokens out",
+   "gridPos": {
+    "x": 20,
+    "y": 0,
+    "w": 4,
+    "h": 4
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum (sum_over_time({namespace=\"factory\",component=\"task\",container=\"task\",task=~\"$task\"} |= `tokens in /` | regexp `done: \\d+ steps, (?P<tin>\\d+) tokens in / (?P<tout>\\d+) out` | __error__=\"\" | unwrap tout [$__range]))",
+     "refId": "A",
+     "queryType": "instant"
+    }
+   ],
+   "options": {
+    "colorMode": "none",
+    "graphMode": "none",
+    "reduceOptions": {
+     "calcs": [
+      "lastNotNull"
+     ]
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "short",
+     "noValue": "0",
+     "color": {
+      "mode": "thresholds"
+     },
+     "thresholds": {
+      "mode": "absolute",
+      "steps": [
+       {
+        "color": "text",
+        "value": null
+       }
+      ]
+     }
+    },
+    "overrides": []
+   },
+   "description": "Read from the runs' logs, for the selected time range.",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   }
+  },
+  {
+   "id": 1,
+   "type": "table",
+   "title": "Tasks",
+   "gridPos": {
+    "x": 0,
+    "y": 4,
+    "w": 24,
+    "h": 9
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (task) ((kube_pod_status_phase{namespace=\"factory\",phase=\"Pending\"} * 1 + ignoring(phase) kube_pod_status_phase{namespace=\"factory\",phase=\"Running\"} * 2 + ignoring(phase) kube_pod_status_phase{namespace=\"factory\",phase=\"Succeeded\"} * 3 + ignoring(phase) kube_pod_status_phase{namespace=\"factory\",phase=\"Failed\"} * 4 ) * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"})",
+     "refId": "State",
+     "instant": true,
+     "format": "table"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (task) (kube_pod_start_time{namespace=\"factory\"} * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"}) * 1000",
+     "refId": "Started",
+     "instant": true,
+     "format": "table"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (task) (((max by (pod) (kube_pod_completion_time{namespace=\"factory\"}) or max by (pod) (kube_pod_start_time{namespace=\"factory\"} * 0 + time())) - on(pod) max by (pod) (kube_pod_start_time{namespace=\"factory\"})) * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"})",
+     "refId": "Duration",
+     "instant": true,
+     "format": "table"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (task) ((max by (pod) (max_over_time(container_cpu_usage_seconds_total{namespace=\"factory\",container=\"\"}[$__range]))) * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"})",
+     "refId": "CPU",
+     "instant": true,
+     "format": "table"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "max by (task) ((max by (pod) (max_over_time(container_memory_working_set_bytes{namespace=\"factory\",container=\"\"}[$__range]))) * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"})",
+     "refId": "Memory",
+     "instant": true,
+     "format": "table"
+    },
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (task) (sum_over_time({namespace=\"factory\",component=\"task\",container=\"task\",task=~\"$task\"} |= `tokens in /` | regexp `done: \\d+ steps, (?P<tin>\\d+) tokens in / (?P<tout>\\d+) out` | __error__=\"\" | unwrap tin [$__range]))",
+     "refId": "In",
+     "queryType": "instant"
+    },
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "sum by (task) (sum_over_time({namespace=\"factory\",component=\"task\",container=\"task\",task=~\"$task\"} |= `tokens in /` | regexp `done: \\d+ steps, (?P<tin>\\d+) tokens in / (?P<tout>\\d+) out` | __error__=\"\" | unwrap tout [$__range]))",
+     "refId": "Out",
+     "queryType": "instant"
+    }
+   ],
+   "datasource": {
+    "type": "datasource",
+    "uid": "-- Mixed --"
+   },
+   "options": {
+    "showHeader": true,
+    "cellHeight": "sm",
+    "sortBy": [
+     {
+      "displayName": "Started",
+      "desc": true
+     }
+    ]
+   },
+   "transformations": [
+    {
+     "id": "merge",
+     "options": {}
+    },
+    {
+     "id": "organize",
+     "options": {
+      "excludeByName": {
+       "Time": true
+      },
+      "renameByName": {
+       "task": "Task",
+       "Value #State": "State",
+       "Value #Started": "Started",
+       "Value #Duration": "Duration",
+       "Value #CPU": "CPU time",
+       "Value #Memory": "Peak memory",
+       "Value #In": "Tokens in",
+       "Value #Out": "Tokens out"
+      },
+      "indexByName": {
+       "task": 0,
+       "Value #State": 1,
+       "Value #Started": 2,
+       "Value #Duration": 3,
+       "Value #CPU": 4,
+       "Value #Memory": 5,
+       "Value #In": 6,
+       "Value #Out": 7
+      }
+     }
+    }
+   ],
+   "fieldConfig": {
+    "defaults": {
+     "noValue": "–",
+     "custom": {
+      "filterable": false
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Task"
+      },
+      "properties": [
+       {
+        "id": "links",
+        "value": [
+         {
+          "title": "Show only this task",
+          "url": "/d/factory?var-task=${__value.raw}&${__url_time_range}"
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "State"
+      },
+      "properties": [
+       {
+        "id": "mappings",
+        "value": [
+         {
+          "type": "value",
+          "options": {
+           "1": {
+            "text": "Waiting",
+            "color": "#e76624",
+            "index": 0
+           },
+           "2": {
+            "text": "Running",
+            "color": "#338ced",
+            "index": 1
+           },
+           "3": {
+            "text": "Finished",
+            "color": "#0aac23",
+            "index": 2
+           },
+           "4": {
+            "text": "Failed",
+            "color": "#dc3c3d",
+            "index": 3
+           }
+          }
+         }
+        ]
+       },
+       {
+        "id": "custom.cellOptions",
+        "value": {
+         "type": "color-text"
+        }
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Started"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "dateTimeFromNow"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Duration"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "CPU time"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "s"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Peak memory"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "bytes"
+       },
+       {
+        "id": "decimals",
+        "value": 0
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tokens in"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       }
+      ]
+     },
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Tokens out"
+      },
+      "properties": [
+       {
+        "id": "unit",
+        "value": "short"
+       }
+      ]
+     }
+    ]
+   },
+   "description": "Each task's newest pod. Click a task to see only its figures and logs. Kubernetes keeps finished pods for a day."
+  },
+  {
+   "id": 8,
+   "type": "timeseries",
+   "title": "Task pods",
+   "gridPos": {
+    "x": 0,
+    "y": 13,
+    "w": 8,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(kube_pod_status_phase{namespace=\"factory\",phase=\"Running\"} * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"}) or vector(0)",
+     "refId": "A",
+     "legendFormat": "Running"
+    },
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum(kube_pod_status_phase{namespace=\"factory\",phase=\"Pending\"} * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"}) or vector(0)",
+     "refId": "B",
+     "legendFormat": "Waiting to start"
+    }
+   ],
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": true
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "min": 0,
+     "decimals": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 60000
+     }
+    },
+    "overrides": [
+     {
+      "matcher": {
+       "id": "byName",
+       "options": "Waiting to start"
+      },
+      "properties": [
+       {
+        "id": "color",
+        "value": {
+         "mode": "fixed",
+         "fixedColor": "#e76624"
+        }
+       }
+      ]
+     }
+    ]
+   },
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   }
+  },
+  {
+   "id": 9,
+   "type": "timeseries",
+   "title": "CPU cores in use",
+   "gridPos": {
+    "x": 8,
+    "y": 13,
+    "w": 8,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum((max by (pod) (rate(container_cpu_usage_seconds_total{namespace=\"factory\",container=\"\"}[1m]))) * on(pod) group_left() (kube_pod_status_phase{namespace=\"factory\",phase=\"Running\"} == 1) * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"})",
+     "refId": "A",
+     "legendFormat": "CPU"
+    }
+   ],
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "none",
+     "min": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 60000
+     }
+    },
+    "overrides": []
+   },
+   "description": "All selected task pods together.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   }
+  },
+  {
+   "id": 10,
+   "type": "timeseries",
+   "title": "Memory in use",
+   "gridPos": {
+    "x": 16,
+    "y": 13,
+    "w": 8,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "prometheus",
+      "uid": "prometheus"
+     },
+     "expr": "sum((max by (pod) (container_memory_working_set_bytes{namespace=\"factory\",container=\"\"})) * on(pod) group_left() (kube_pod_status_phase{namespace=\"factory\",phase=\"Running\"} == 1) * on(pod) group_left(task) kube_pod_labels{namespace=\"factory\",task=~\"$task\"})",
+     "refId": "A",
+     "legendFormat": "Memory"
+    }
+   ],
+   "options": {
+    "legend": {
+     "displayMode": "list",
+     "placement": "bottom",
+     "showLegend": false
+    },
+    "tooltip": {
+     "mode": "multi"
+    }
+   },
+   "fieldConfig": {
+    "defaults": {
+     "unit": "bytes",
+     "min": 0,
+     "color": {
+      "mode": "fixed",
+      "fixedColor": "#338ced"
+     },
+     "custom": {
+      "lineWidth": 2,
+      "fillOpacity": 0,
+      "showPoints": "never",
+      "spanNulls": 60000
+     }
+    },
+    "overrides": []
+   },
+   "description": "All selected task pods together.",
+   "datasource": {
+    "type": "prometheus",
+    "uid": "prometheus"
+   }
+  },
+  {
+   "id": 11,
+   "type": "logs",
+   "title": "Task logs",
+   "gridPos": {
+    "x": 0,
+    "y": 21,
+    "w": 24,
+    "h": 14
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{namespace=\"factory\",component=\"task\",task=~\"$task\"} |~ `${show:raw}` |~ `(?i)${search:raw}`",
+     "refId": "A"
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true,
+    "showLabels": false
+   },
+   "description": "Newest first. Show narrows them to the stages or the agents' thoughts.",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   }
+  },
+  {
+   "id": 12,
+   "type": "logs",
+   "title": "Worker log",
+   "gridPos": {
+    "x": 0,
+    "y": 35,
+    "w": 24,
+    "h": 8
+   },
+   "targets": [
+    {
+     "datasource": {
+      "type": "loki",
+      "uid": "loki"
+     },
+     "expr": "{namespace=\"factory\",component=\"worker\",container=\"worker\"}",
+     "refId": "A"
+    }
+   ],
+   "options": {
+    "showTime": true,
+    "wrapLogMessage": true,
+    "sortOrder": "Descending",
+    "enableLogDetails": true,
+    "showLabels": false
+   },
+   "description": "What the scheduler started, finished and waits for.",
+   "datasource": {
+    "type": "loki",
+    "uid": "loki"
+   }
+  }
+ ]
+}

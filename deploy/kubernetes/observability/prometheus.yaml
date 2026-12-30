@@ -1,0 +1,36 @@
+# Keeps two weeks of the factory pods' state, CPU and memory, and nothing else.
+alertmanager: {enabled: false}
+prometheus-node-exporter: {enabled: false}
+prometheus-pushgateway: {enabled: false}
+configmapReload: {prometheus: {enabled: false}}
+server:
+  retention: 14d
+  global: {scrape_interval: 15s}
+  persistentVolume: {size: 10Gi}
+  resources: {requests: {cpu: 100m, memory: 256Mi}, limits: {memory: 2Gi}}
+kube-state-metrics:
+  fullnameOverride: kube-state-metrics
+  namespaces: factory
+  rbac: {useClusterRole: false}
+  collectors: [pods]
+  metricLabelsAllowlist: ["pods=[factory.dev/task]"]
+scrapeConfigs:
+  kubernetes-nodes-cadvisor:
+    metric_relabel_configs:
+      - {source_labels: [namespace], regex: factory, action: keep}
+      - {source_labels: [__name__], regex: container_cpu_usage_seconds_total|container_memory_working_set_bytes, action: keep}
+  prometheus: {enabled: false}
+  kubernetes-api-servers: {enabled: false}
+  kubernetes-nodes: {enabled: false}
+  kubernetes-service-endpoints: {enabled: false}
+  kubernetes-service-endpoints-slow: {enabled: false}
+  prometheus-pushgateway: {enabled: false}
+  kubernetes-services: {enabled: false}
+  kubernetes-pods: {enabled: false}
+  kubernetes-pods-slow: {enabled: false}
+extraScrapeConfigs: |
+  - job_name: kube-state-metrics
+    honor_labels: true
+    static_configs: [{targets: ["kube-state-metrics:8080"]}]
+    metric_relabel_configs:
+      - {source_labels: [label_factory_dev_task], regex: (.+), target_label: task}

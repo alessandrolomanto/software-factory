@@ -1,0 +1,20 @@
+# Dashboards come from this directory, so edit dashboard.json and run install.sh again to change one for good.
+rbac: {create: false}
+automountServiceAccountToken: false
+serviceAccount: {automountServiceAccountToken: false}
+testFramework: {enabled: false}
+resources: {requests: {cpu: 50m, memory: 128Mi}, limits: {memory: 512Mi}}
+grafana.ini:
+  analytics: {reporting_enabled: false, check_for_updates: false, check_for_plugin_updates: false}
+  dashboards: {default_home_dashboard_path: /var/lib/grafana/dashboards/default/factory.json}
+datasources:
+  datasources.yaml:
+    apiVersion: 1
+    datasources:
+      - {name: Prometheus, uid: prometheus, type: prometheus, url: "http://prometheus-server", isDefault: true, jsonData: {timeInterval: 15s}}
+      - {name: Loki, uid: loki, type: loki, url: "http://loki:3100"}
+dashboardProviders:
+  dashboardproviders.yaml:
+    apiVersion: 1
+    providers:
+      - {name: default, type: file, options: {path: /var/lib/grafana/dashboards/default}}
